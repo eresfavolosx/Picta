@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="description" content="Picta: Assistive camera application with real-time Daltonization filters and color identification for color-blind individuals.">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#1a237e">
     <title>Picta · Assistive Color Vision Camera</title>
 
@@ -125,32 +125,32 @@
         <header class="picta-header">
             <div class="header-left">
                 <div class="brand-badge">
-                    <i class="material-icons brand-icon">visibility</i>
+                    <i class="material-icons brand-icon" aria-hidden="true">visibility</i>
                     <div class="brand-info">
-                        <span class="brand-name">Picta</span>
+                        <h1 class="brand-name">Picta</h1>
                         <span class="brand-tag">Assistive Vision</span>
                     </div>
                 </div>
             </div>
             <div class="header-right">
                 <button id="btn-sample-image" class="icon-btn" title="Load Ishihara Test Plate" aria-label="Load Test Plate">
-                    <i class="material-icons">palette</i>
+                    <i class="material-icons" aria-hidden="true">palette</i>
                 </button>
                 <label for="file-upload-input" class="icon-btn" title="Upload Photo to Test Filter" aria-label="Upload Photo">
-                    <i class="material-icons">file_upload</i>
+                    <i class="material-icons" aria-hidden="true">file_upload</i>
                     <input type="file" id="file-upload-input" accept="image/*" style="display:none;">
                 </label>
                 <button id="btn-camera-flip" class="icon-btn" title="Flip Camera" aria-label="Flip Camera">
-                    <i class="material-icons">flip_camera_ios</i>
+                    <i class="material-icons" aria-hidden="true">flip_camera_ios</i>
                 </button>
-                <button id="btn-tts-toggle" class="icon-btn" title="Voice Announcement" aria-label="Voice Announcement">
-                    <i class="material-icons" id="tts-icon">volume_up</i>
+                <button id="btn-tts-toggle" class="icon-btn" title="Voice Announcement" aria-label="Voice Announcement" aria-pressed="true">
+                    <i class="material-icons" id="tts-icon" aria-hidden="true">volume_up</i>
                 </button>
             </div>
         </header>
 
         <!-- Main Viewport Area -->
-        <main class="picta-viewport" id="viewport">
+        <main class="picta-viewport" id="viewport" tabindex="0" aria-label="Interactive color sampling viewfinder. Tap anywhere or use arrow keys to move the reticle and Enter or Space to announce the color.">
             <!-- Camera Video Feed -->
             <video id="camera-feed" class="camera-stream" autoplay playsinline muted></video>
 
@@ -162,8 +162,8 @@
 
             <!-- Permission / Fallback Notice Banner -->
             <div id="camera-status-overlay" class="camera-status-overlay" style="display:none;">
-                <i class="material-icons status-icon">videocam_off</i>
-                <h3 id="status-title">Camera Permission Needed</h3>
+                <i class="material-icons status-icon" aria-hidden="true">videocam_off</i>
+                <h2 id="status-title">Camera Permission Needed</h2>
                 <p id="status-desc">Allow camera access to use the live Daltonization viewfinder, or upload a photo to test color filters.</p>
                 <div class="status-actions">
                     <button id="btn-retry-camera" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored">
@@ -179,7 +179,7 @@
             <div id="color-reticle" class="color-reticle" style="top: 50%; left: 50%;">
                 <div class="reticle-ring"></div>
                 <div class="reticle-dot" id="reticle-swatch"></div>
-                <div class="reticle-hint">Tap anywhere to sample color</div>
+                <div class="reticle-hint">Tap or use arrows to sample</div>
             </div>
 
             <!-- Floating Color Identification Card -->
@@ -191,11 +191,11 @@
                     <div class="color-title-row">
                         <h2 class="color-name" id="card-color-name">Sample Any Point</h2>
                         <button id="btn-speak-color" class="speak-btn" title="Speak Color Name" aria-label="Speak Color Name">
-                            <i class="material-icons">volume_up</i>
+                            <i class="material-icons" aria-hidden="true">volume_up</i>
                         </button>
                     </div>
                     <div class="color-specs">
-                        <span class="spec-pill" id="card-hex">#808080</span>
+                        <button type="button" class="spec-pill spec-pill-copy" id="card-hex" title="Copy HEX code to clipboard" aria-label="Copy HEX color code #808080">#808080</button>
                         <span class="spec-pill" id="card-rgb">rgb(128, 128, 128)</span>
                         <span class="spec-pill mood-pill" id="card-desc">Medium Gray</span>
                     </div>
@@ -206,46 +206,46 @@
         <!-- Filter Pill Carousel -->
         <nav class="filter-carousel-wrapper" aria-label="Color Vision Deficiency Filters">
             <div class="filter-carousel" id="filter-carousel">
-                <button class="filter-pill active" data-filter="normal" data-mode="assist">
+                <button class="filter-pill active" data-filter="normal" data-mode="assist" aria-pressed="true">
                     <span class="pill-dot" style="background: #ffffff;"></span>
                     <span class="pill-label">Original</span>
                 </button>
-                <button class="filter-pill" data-filter="protanopia-boost" data-mode="assist">
+                <button class="filter-pill" data-filter="protanopia-boost" data-mode="assist" aria-pressed="false">
                     <span class="pill-badge">Boost</span>
                     <span class="pill-dot" style="background: #e53935;"></span>
                     <span class="pill-label">Protanopia (Red)</span>
                 </button>
-                <button class="filter-pill" data-filter="deuteranopia-boost" data-mode="assist">
+                <button class="filter-pill" data-filter="deuteranopia-boost" data-mode="assist" aria-pressed="false">
                     <span class="pill-badge">Boost</span>
                     <span class="pill-dot" style="background: #43a047;"></span>
                     <span class="pill-label">Deuteranopia (Green)</span>
                 </button>
-                <button class="filter-pill" data-filter="tritanopia-boost" data-mode="assist">
+                <button class="filter-pill" data-filter="tritanopia-boost" data-mode="assist" aria-pressed="false">
                     <span class="pill-badge">Boost</span>
                     <span class="pill-dot" style="background: #1e88e5;"></span>
                     <span class="pill-label">Tritanopia (Blue)</span>
                 </button>
-                <button class="filter-pill" data-filter="high-contrast" data-mode="assist">
+                <button class="filter-pill" data-filter="high-contrast" data-mode="assist" aria-pressed="false">
                     <span class="pill-badge">Crisp</span>
                     <span class="pill-dot" style="background: #ffb300;"></span>
                     <span class="pill-label">High Contrast</span>
                 </button>
-                <button class="filter-pill" data-filter="sim-protanopia" data-mode="sim">
+                <button class="filter-pill" data-filter="sim-protanopia" data-mode="sim" aria-pressed="false">
                     <span class="pill-badge sim">Sim</span>
                     <span class="pill-dot" style="background: #8d6e63;"></span>
                     <span class="pill-label">Sim Protan</span>
                 </button>
-                <button class="filter-pill" data-filter="sim-deuteranopia" data-mode="sim">
+                <button class="filter-pill" data-filter="sim-deuteranopia" data-mode="sim" aria-pressed="false">
                     <span class="pill-badge sim">Sim</span>
                     <span class="pill-dot" style="background: #9e9d24;"></span>
                     <span class="pill-label">Sim Deuter</span>
                 </button>
-                <button class="filter-pill" data-filter="sim-tritanopia" data-mode="sim">
+                <button class="filter-pill" data-filter="sim-tritanopia" data-mode="sim" aria-pressed="false">
                     <span class="pill-badge sim">Sim</span>
                     <span class="pill-dot" style="background: #e91e63;"></span>
                     <span class="pill-label">Sim Tritan</span>
                 </button>
-                <button class="filter-pill" data-filter="grayscale" data-mode="sim">
+                <button class="filter-pill" data-filter="grayscale" data-mode="sim" aria-pressed="false">
                     <span class="pill-badge sim">Mono</span>
                     <span class="pill-dot" style="background: #757575;"></span>
                     <span class="pill-label">Achromatopsia</span>
@@ -257,7 +257,7 @@
         <footer class="picta-bottom-bar">
             <!-- Left Link: History Tab -->
             <a href="Pages/History-Tab.html" class="nav-tab-btn" id="nav-history" title="Saved Snapshots">
-                <i class="material-icons">history</i>
+                <i class="material-icons" aria-hidden="true">history</i>
                 <span class="nav-label">History</span>
                 <span class="nav-badge" id="history-counter" style="display:none;">0</span>
             </a>
@@ -266,20 +266,20 @@
             <div class="shutter-wrapper">
                 <button id="btn-shutter" class="shutter-btn" title="Capture Snapshot" aria-label="Take Photo">
                     <div class="shutter-inner">
-                        <i class="material-icons shutter-icon">photo_camera</i>
+                        <i class="material-icons shutter-icon" aria-hidden="true">photo_camera</i>
                     </div>
                 </button>
             </div>
 
             <!-- Right Link: Settings Tab -->
             <a href="Pages/Settings-Tab.html" class="nav-tab-btn" id="nav-settings" title="App Settings">
-                <i class="material-icons">tune</i>
+                <i class="material-icons" aria-hidden="true">tune</i>
                 <span class="nav-label">Settings</span>
             </a>
         </footer>
 
         <!-- Toast Notification Container -->
-        <div id="toast-container" class="toast-container"></div>
+        <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
         <!-- Hidden Canvas for Video Frame Extraction & Snapshot Daltonization -->
         <canvas id="hidden-capture-canvas" style="display:none;"></canvas>

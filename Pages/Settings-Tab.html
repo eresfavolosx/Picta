@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="description" content="Picta Settings & Color Vision Deficiency Guide">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Picta · Settings & CVD Guide</title>
 
     <!-- Fonts & Icons -->
@@ -20,7 +20,7 @@
         <header class="page-header">
             <div class="page-title-row">
                 <a href="../index.html" class="icon-btn" title="Back to Camera" aria-label="Back to Camera">
-                    <i class="material-icons">arrow_back</i>
+                    <i class="material-icons" aria-hidden="true">arrow_back</i>
                 </a>
                 <h1 class="page-title">Settings & Guide</h1>
             </div>
@@ -34,12 +34,12 @@
                 
                 <div class="setting-row">
                     <div class="setting-info">
-                        <h4>Voice Announcements (TTS)</h4>
+                        <h3 id="label-tts">Voice Announcements (TTS)</h3>
                         <p>Automatically speaks the identified color name aloud when tapping the screen.</p>
                     </div>
                     <div>
                         <label class="mdl-switch mdl-js-switch mdl-js-ripple-effect" for="switch-tts">
-                            <input type="checkbox" id="switch-tts" class="mdl-switch__input" checked>
+                            <input type="checkbox" id="switch-tts" class="mdl-switch__input" aria-labelledby="label-tts" checked>
                             <span class="mdl-switch__label"></span>
                         </label>
                     </div>
@@ -47,12 +47,12 @@
 
                 <div class="setting-row">
                     <div class="setting-info">
-                        <h4>Haptic Feedback</h4>
+                        <h3 id="label-haptic">Haptic Feedback</h3>
                         <p>Vibrates the device slightly when capturing snapshots or identifying colors.</p>
                     </div>
                     <div>
                         <label class="mdl-switch mdl-js-switch mdl-js-ripple-effect" for="switch-haptic">
-                            <input type="checkbox" id="switch-haptic" class="mdl-switch__input" checked>
+                            <input type="checkbox" id="switch-haptic" class="mdl-switch__input" aria-labelledby="label-haptic" checked>
                             <span class="mdl-switch__label"></span>
                         </label>
                     </div>
@@ -60,12 +60,12 @@
 
                 <div class="setting-row">
                     <div class="setting-info">
-                        <h4>High-Definition Processing</h4>
+                        <h3 id="label-hd">High-Definition Processing</h3>
                         <p>Requests full 1080p sensor resolution for fine text and intricate patterns.</p>
                     </div>
                     <div>
                         <label class="mdl-switch mdl-js-switch mdl-js-ripple-effect" for="switch-hd">
-                            <input type="checkbox" id="switch-hd" class="mdl-switch__input" checked>
+                            <input type="checkbox" id="switch-hd" class="mdl-switch__input" aria-labelledby="label-hd" checked>
                             <span class="mdl-switch__label"></span>
                         </label>
                     </div>
@@ -99,20 +99,20 @@
                 <h2 class="section-title">About Picta</h2>
                 <div class="setting-row">
                     <div class="setting-info">
-                        <h4>Application</h4>
+                        <h3>Application</h3>
                         <p>Picta Assistive Vision Engine v2.0</p>
                     </div>
                 </div>
                 <div class="setting-row">
                     <div class="setting-info">
-                        <h4>Lead Engineer</h4>
+                        <h3>Lead Engineer</h3>
                         <p>Fabián Vélez Vicente</p>
                     </div>
                 </div>
                 <div class="setting-row">
                     <div class="setting-info">
-                        <h4>Open Source Repository</h4>
-                        <p><a href="https://github.com/eresfavolosx/Picta" target="_blank" rel="noopener" style="color: var(--picta-primary); text-decoration: none;">github.com/eresfavolosx/Picta</a></p>
+                        <h3>Open Source Repository</h3>
+                        <p><a href="https://github.com/eresfavolosx/Picta" target="_blank" rel="noopener noreferrer" style="color: var(--picta-primary); text-decoration: none;">github.com/eresfavolosx/Picta</a></p>
                     </div>
                 </div>
             </section>
@@ -121,18 +121,18 @@
         <!-- Bottom Navigation Bar -->
         <footer class="picta-bottom-bar" style="position: fixed; bottom: 0; left: 0; right: 0;">
             <a href="History-Tab.html" class="nav-tab-btn" title="Saved Snapshots">
-                <i class="material-icons">history</i>
+                <i class="material-icons" aria-hidden="true">history</i>
                 <span class="nav-label">History</span>
             </a>
             <div class="shutter-wrapper">
                 <a href="../index.html" class="shutter-btn" title="Return to Live Camera" aria-label="Camera">
                     <div class="shutter-inner" style="background: var(--picta-primary);">
-                        <i class="material-icons shutter-icon">photo_camera</i>
+                        <i class="material-icons shutter-icon" aria-hidden="true">photo_camera</i>
                     </div>
                 </a>
             </div>
-            <a href="Settings-Tab.html" class="nav-tab-btn active" title="App Settings">
-                <i class="material-icons">tune</i>
+            <a href="Settings-Tab.html" class="nav-tab-btn active" title="App Settings" aria-current="page">
+                <i class="material-icons" aria-hidden="true">tune</i>
                 <span class="nav-label">Settings</span>
             </a>
         </footer>

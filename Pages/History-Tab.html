@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="description" content="Picta: Saved Assistive Snapshots & Color Analysis Gallery">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Picta · Snapshot History</title>
 
     <!-- Fonts & Icons -->
@@ -20,13 +20,13 @@
         <header class="page-header">
             <div class="page-title-row">
                 <a href="../index.html" class="icon-btn" title="Back to Camera" aria-label="Back to Camera">
-                    <i class="material-icons">arrow_back</i>
+                    <i class="material-icons" aria-hidden="true">arrow_back</i>
                 </a>
                 <h1 class="page-title">Snapshot History</h1>
             </div>
             <div>
                 <button id="btn-clear-all" class="icon-btn" title="Clear All History" aria-label="Clear All History">
-                    <i class="material-icons">delete_sweep</i>
+                    <i class="material-icons" aria-hidden="true">delete_sweep</i>
                 </button>
             </div>
         </header>
@@ -40,19 +40,19 @@
 
         <!-- Bottom Navigation Bar -->
         <footer class="picta-bottom-bar" style="position: fixed; bottom: 0; left: 0; right: 0;">
-            <a href="History-Tab.html" class="nav-tab-btn active" title="Saved Snapshots">
-                <i class="material-icons">history</i>
+            <a href="History-Tab.html" class="nav-tab-btn active" title="Saved Snapshots" aria-current="page">
+                <i class="material-icons" aria-hidden="true">history</i>
                 <span class="nav-label">History</span>
             </a>
             <div class="shutter-wrapper">
                 <a href="../index.html" class="shutter-btn" title="Return to Live Camera" aria-label="Camera">
                     <div class="shutter-inner" style="background: var(--picta-primary);">
-                        <i class="material-icons shutter-icon">photo_camera</i>
+                        <i class="material-icons shutter-icon" aria-hidden="true">photo_camera</i>
                     </div>
                 </a>
             </div>
             <a href="Settings-Tab.html" class="nav-tab-btn" title="App Settings">
-                <i class="material-icons">tune</i>
+                <i class="material-icons" aria-hidden="true">tune</i>
                 <span class="nav-label">Settings</span>
             </a>
         </footer>
@@ -86,8 +86,8 @@
                 if (!list || list.length === 0) {
                     container.innerHTML = `
                         <div class="empty-state">
-                            <i class="material-icons">photo_library</i>
-                            <h3>No Snapshots Yet</h3>
+                            <i class="material-icons" aria-hidden="true">photo_library</i>
+                            <h2>No Snapshots Yet</h2>
                             <p>Capture photos from the live camera with Daltonization filters to inspect colors and save them here.</p>
                             <a href="../index.html" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored" style="margin-top: 16px;">
                                 Open Camera
@@ -115,11 +115,11 @@
                                     <span class="snapshot-time">${item.formattedDate || ''}</span>
                                 </div>
                                 <div class="snapshot-actions">
-                                    <a href="${item.dataUrl}" download="picta-${item.id}.jpg" class="snapshot-btn" title="Download">
-                                        <i class="material-icons">download</i>
+                                    <a href="${item.dataUrl}" download="picta-${item.id}.jpg" class="snapshot-btn" title="Download" aria-label="Download snapshot ${index + 1}">
+                                        <i class="material-icons" aria-hidden="true">download</i>
                                     </a>
-                                    <button class="snapshot-btn btn-delete" data-id="${item.id}" title="Delete">
-                                        <i class="material-icons">delete</i>
+                                    <button class="snapshot-btn btn-delete" data-id="${item.id}" title="Delete" aria-label="Delete snapshot ${index + 1}">
+                                        <i class="material-icons" aria-hidden="true">delete</i>
                                     </button>
                                 </div>
                             </div>

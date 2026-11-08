@@ -101,6 +101,7 @@ html, body {
   letter-spacing: 0.03em;
   color: #fff;
   line-height: 1.1;
+  margin: 0;
 }
 
 .brand-tag {
@@ -158,6 +159,12 @@ html, body {
   justify-content: center;
   overflow: hidden;
   cursor: crosshair;
+  outline: none;
+}
+
+.picta-viewport:focus-visible .reticle-ring {
+  border-color: var(--picta-primary);
+  box-shadow: 0 0 0 2px #fff, 0 0 16px var(--picta-primary);
 }
 
 .camera-stream, .fallback-stream {
@@ -211,6 +218,7 @@ html, body {
   margin-bottom: 16px;
 }
 
+.camera-status-overlay h2,
 .camera-status-overlay h3 {
   font-size: 20px;
   font-weight: 700;
@@ -382,6 +390,19 @@ html, body {
   color: #cbd5e1;
   padding: 2px 7px;
   border-radius: 6px;
+}
+
+.spec-pill-copy {
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.spec-pill-copy:hover,
+.spec-pill-copy:focus-visible {
+  background: rgba(59, 130, 246, 0.25);
+  border-color: rgba(59, 130, 246, 0.6);
+  color: #ffffff;
+  outline: none;
 }
 
 .mood-pill {
@@ -803,6 +824,7 @@ html, body {
   border-bottom: none;
 }
 
+.setting-info h3,
 .setting-info h4 {
   font-size: 15px;
   font-weight: 600;
@@ -829,4 +851,13 @@ html, body {
 
 .cvd-info-card strong {
   color: #60a5fa;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

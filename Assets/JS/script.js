@@ -80,7 +80,9 @@
     cameraStream: null,
     facingMode: 'environment', // 'environment' (back) or 'user' (selfie)
     currentFilter: 'normal',
-    isSpeechEnabled: true,
+    isSpeechEnabled: localStorage.getItem('picta_tts') !== 'false',
+    isHapticEnabled: localStorage.getItem('picta_haptic') !== 'false',
+    isHdEnabled: localStorage.getItem('picta_hd') !== 'false',
     activeSource: 'camera', // 'camera' or 'canvas'
     lastSampledColor: null,
     reticlePos: { x: 0.5, y: 0.5 }, // normalized 0..1
@@ -252,11 +254,15 @@
     if (reticleSwatch) reticleSwatch.style.setProperty('background-color', rgbStr, 'important');
     if (cardSwatch) cardSwatch.style.setProperty('background-color', rgbStr, 'important');
     if (cardName) cardName.textContent = color.name;
-    if (cardHex) cardHex.textContent = color.hex;
+    if (cardHex) {
+      cardHex.textContent = color.hex;
+      cardHex.setAttribute('aria-label', `Copy HEX color code ${color.hex}`);
+    }
     if (cardRgb) cardRgb.textContent = rgbStr;
     if (cardDesc) cardDesc.textContent = color.description;
 
     if (shouldAnnounce) {
+      if (state.isHapticEnabled && navigator.vibrate) navigator.vibrate(15);
       speakColor(color.name);
     }
   }
@@ -308,8 +314,8 @@
       const constraints = {
         video: {
           facingMode: { ideal: state.facingMode },
-          width: { ideal: 1920 },
-          height: { ideal: 1080 }
+          width: { ideal: state.isHdEnabled ? 1920 : 1280 },
+          height: { ideal: state.isHdEnabled ? 1080 : 720 }
         },
         audio: false
       };
@@ -458,11 +464,11 @@
     // Update active pill UI
     if (filterCarousel) {
       filterCarousel.querySelectorAll('.filter-pill').forEach(pill => {
-        if (pill.dataset.filter === filterId) {
-          pill.classList.add('active');
+        const isActive = pill.dataset.filter === filterId;
+        pill.classList.toggle('active', isActive);
+        pill.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        if (isActive) {
           pill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-        } else {
-          pill.classList.remove('active');
         }
       });
     }
@@ -475,7 +481,7 @@
   // --- Shutter Snapshot Processing ---
   function captureSnapshot() {
     playShutterSound();
-    if (navigator.vibrate) navigator.vibrate([40, 20, 60]);
+    if (state.isHapticEnabled && navigator.vibrate) navigator.vibrate([40, 20, 60]);
 
     // Flash animation
     if (cameraFlash) {
@@ -618,12 +624,39 @@
 
     // TTS speech toggle
     if (btnTtsToggle) {
+      if (ttsIcon) {
+        ttsIcon.textContent = state.isSpeechEnabled ? 'volume_up' : 'volume_off';
+      }
+      btnTtsToggle.setAttribute('aria-pressed', state.isSpeechEnabled ? 'true' : 'false');
       btnTtsToggle.addEventListener('click', () => {
         state.isSpeechEnabled = !state.isSpeechEnabled;
+        try {
+          localStorage.setItem('picta_tts', String(state.isSpeechEnabled));
+        } catch (e) {
+          // ignore storage errors
+        }
         if (ttsIcon) {
           ttsIcon.textContent = state.isSpeechEnabled ? 'volume_up' : 'volume_off';
         }
+        btnTtsToggle.setAttribute('aria-pressed', state.isSpeechEnabled ? 'true' : 'false');
         showToast(state.isSpeechEnabled ? 'Voice announcement enabled' : 'Voice muted');
+      });
+    }
+
+    // Copy HEX code on click
+    if (cardHex) {
+      cardHex.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const hexValue = state.lastSampledColor ? state.lastSampledColor.hex : cardHex.textContent;
+        if (!hexValue) return;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(hexValue);
+          }
+          showToast(`Copied ${hexValue} to clipboard`);
+        } catch (err) {
+          showToast(`HEX: ${hexValue}`);
+        }
       });
     }
 
@@ -675,6 +708,31 @@
     // Tap on viewport
     if (viewport) {
       viewport.addEventListener('click', handleViewportTap);
+      // Support keyboard navigation for reticle & color sampling
+      viewport.addEventListener('keydown', (e) => {
+        const step = e.shiftKey ? 0.1 : 0.04;
+        let { x, y } = state.reticlePos;
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          x = Math.max(0.02, x - step);
+          samplePixelAt(x, y, false);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          x = Math.min(0.98, x + step);
+          samplePixelAt(x, y, false);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          y = Math.max(0.02, y - step);
+          samplePixelAt(x, y, false);
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          y = Math.min(0.98, y + step);
+          samplePixelAt(x, y, false);
+        } else if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          samplePixelAt(x, y, true);
+        }
+      });
       // Support touch drag
       viewport.addEventListener('touchmove', (e) => {
         if (e.touches && e.touches.length === 1) {
