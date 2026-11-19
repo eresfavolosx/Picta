@@ -146,16 +146,32 @@
             const switchHaptic = document.getElementById('switch-haptic');
             const switchHd = document.getElementById('switch-hd');
 
-            // Load stored prefs
-            if (localStorage.getItem('picta_tts') === 'false') {
-                switchTts.checked = false;
+            function syncSwitch(inputEl, isEnabled) {
+                if (!inputEl) return;
+                const label = inputEl.closest('.mdl-js-switch');
+                if (label && label.MaterialSwitch) {
+                    if (isEnabled) {
+                        label.MaterialSwitch.on();
+                    } else {
+                        label.MaterialSwitch.off();
+                    }
+                } else {
+                    inputEl.checked = isEnabled;
+                    if (label) {
+                        label.classList.toggle('is-checked', isEnabled);
+                    }
+                }
             }
-            if (localStorage.getItem('picta_haptic') === 'false') {
-                switchHaptic.checked = false;
+
+            function syncAllSwitches() {
+                syncSwitch(switchTts, localStorage.getItem('picta_tts') !== 'false');
+                syncSwitch(switchHaptic, localStorage.getItem('picta_haptic') !== 'false');
+                syncSwitch(switchHd, localStorage.getItem('picta_hd') !== 'false');
             }
-            if (localStorage.getItem('picta_hd') === 'false') {
-                switchHd.checked = false;
-            }
+
+            // Load stored prefs immediately and re-sync after MDL upgrades on window load
+            syncAllSwitches();
+            window.addEventListener('load', syncAllSwitches);
 
             switchTts.addEventListener('change', () => {
                 localStorage.setItem('picta_tts', switchTts.checked);

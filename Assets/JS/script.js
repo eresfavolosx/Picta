@@ -267,6 +267,42 @@
     }
   }
 
+  // --- Map Normalized Viewport Coordinates to object-fit: cover Source Pixel ---
+  function mapViewportNormToSourcePixel(normX, normY, mediaEl, srcW, srcH) {
+    const vpRect = viewport ? viewport.getBoundingClientRect() : null;
+    const elRect = mediaEl ? mediaEl.getBoundingClientRect() : vpRect;
+    const viewW = (vpRect && vpRect.width) || (elRect && elRect.width) || 0;
+    const viewH = (vpRect && vpRect.height) || (elRect && elRect.height) || 0;
+    const boxW = (elRect && elRect.width) || viewW;
+    const boxH = (elRect && elRect.height) || viewH;
+
+    if (!viewW || !viewH || !boxW || !boxH || !srcW || !srcH) {
+      return {
+        px: Math.min(srcW - 1, Math.max(0, Math.floor(normX * srcW))),
+        py: Math.min(srcH - 1, Math.max(0, Math.floor(normY * srcH)))
+      };
+    }
+
+    const clientX = (vpRect ? vpRect.left : elRect.left) + normX * viewW;
+    const clientY = (vpRect ? vpRect.top : elRect.top) + normY * viewH;
+    const localX = clientX - (elRect && elRect.width ? elRect.left : vpRect.left);
+    const localY = clientY - (elRect && elRect.height ? elRect.top : vpRect.top);
+
+    const scale = Math.max(boxW / srcW, boxH / srcH);
+    const drawnW = srcW * scale;
+    const drawnH = srcH * scale;
+    const offsetX = (boxW - drawnW) / 2;
+    const offsetY = (boxH - drawnH) / 2;
+
+    const srcX = (localX - offsetX) / scale;
+    const srcY = (localY - offsetY) / scale;
+
+    return {
+      px: Math.min(srcW - 1, Math.max(0, Math.floor(srcX))),
+      py: Math.min(srcH - 1, Math.max(0, Math.floor(srcY)))
+    };
+  }
+
   // --- Sample Pixel Color from Active Feed ---
   function samplePixelAt(normX, normY, announce = false) {
     state.reticlePos.x = normX;
@@ -287,16 +323,20 @@
       const ctx = canvas.getContext('2d', { willReadFrequently: true });
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-      const px = Math.min(canvas.width - 1, Math.max(0, Math.floor(normX * canvas.width)));
-      const py = Math.min(canvas.height - 1, Math.max(0, Math.floor(normY * canvas.height)));
+      const { px, py } = mapViewportNormToSourcePixel(normX, normY, video, canvas.width, canvas.height);
       const pixel = ctx.getImageData(px, py, 1, 1).data;
       r = pixel[0];
       g = pixel[1];
       b = pixel[2];
     } else if (state.activeSource === 'canvas' && fallbackCanvas.width > 0) {
       const ctx = fallbackCanvas.getContext('2d', { willReadFrequently: true });
-      const px = Math.min(fallbackCanvas.width - 1, Math.max(0, Math.floor(normX * fallbackCanvas.width)));
-      const py = Math.min(fallbackCanvas.height - 1, Math.max(0, Math.floor(normY * fallbackCanvas.height)));
+      const { px, py } = mapViewportNormToSourcePixel(
+        normX,
+        normY,
+        fallbackCanvas,
+        fallbackCanvas.width,
+        fallbackCanvas.height
+      );
       const pixel = ctx.getImageData(px, py, 1, 1).data;
       r = pixel[0];
       g = pixel[1];
@@ -337,14 +377,11 @@
       };
     } catch (err) {
       console.warn('Camera stream could not be started:', err);
-      state.activeSource = 'canvas';
-      video.style.display = 'none';
-      fallbackCanvas.style.display = 'block';
+      // Load fallback test plate first, then display the permission overlay
+      drawIshiharaTestPlate();
       if (cameraStatusOverlay) {
         cameraStatusOverlay.style.display = 'flex';
       }
-      // Load fallback test plate
-      drawIshiharaTestPlate();
       showToast('Camera unavailable — loaded Ishihara color test plate', 3500);
     }
   }
@@ -362,6 +399,7 @@
     state.activeSource = 'canvas';
     video.style.display = 'none';
     fallbackCanvas.style.display = 'block';
+    if (cameraStatusOverlay) cameraStatusOverlay.style.display = 'none';
 
     const canvas = fallbackCanvas;
     canvas.width = 700;
@@ -531,8 +569,9 @@
       colorSample: state.lastSampledColor || { name: 'Unknown', hex: '#808080' }
     };
 
-    saveSnapshot(snapshotItem);
-    showToast('Snapshot saved to History!');
+    if (saveSnapshot(snapshotItem)) {
+      showToast('Snapshot saved to History!');
+    }
   }
 
   function getSavedSnapshots() {
@@ -552,9 +591,11 @@
       if (list.length > 25) list.pop();
       localStorage.setItem('picta_snapshots', JSON.stringify(list));
       updateHistoryBadge();
+      return true;
     } catch (e) {
       console.warn('Could not save snapshot to localStorage:', e);
       showToast('Storage full — check History tab to clear space');
+      return false;
     }
   }
 
@@ -570,14 +611,20 @@
   }
 
   // --- Viewport Interaction (Tap / Click to Sample Color) ---
+  function getNormalizedViewportCoords(e) {
+    const activeEl = state.activeSource === 'camera' ? video : fallbackCanvas;
+    const activeRect = activeEl ? activeEl.getBoundingClientRect() : null;
+    const rect = (activeRect && activeRect.width && activeRect.height)
+      ? activeRect
+      : viewport.getBoundingClientRect();
+    const point = e.touches && e.touches[0] ? e.touches[0] : e;
+    const normX = Math.min(1, Math.max(0, (point.clientX - rect.left) / rect.width));
+    const normY = Math.min(1, Math.max(0, (point.clientY - rect.top) / rect.height));
+    return { normX, normY };
+  }
+
   function handleViewportTap(e) {
-    const rect = viewport.getBoundingClientRect();
-    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-
-    const normX = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
-    const normY = Math.min(1, Math.max(0, (clientY - rect.top) / rect.height));
-
+    const { normX, normY } = getNormalizedViewportCoords(e);
     samplePixelAt(normX, normY, true); // announce with voice on direct tap!
   }
 
@@ -674,6 +721,7 @@
     if (btnSampleImage) {
       btnSampleImage.addEventListener('click', () => {
         stopCamera();
+        if (cameraStatusOverlay) cameraStatusOverlay.style.display = 'none';
         drawIshiharaTestPlate();
         showToast('Loaded Ishihara Test Plate #74');
       });
@@ -736,9 +784,7 @@
       // Support touch drag
       viewport.addEventListener('touchmove', (e) => {
         if (e.touches && e.touches.length === 1) {
-          const rect = viewport.getBoundingClientRect();
-          const normX = Math.min(1, Math.max(0, (e.touches[0].clientX - rect.left) / rect.width));
-          const normY = Math.min(1, Math.max(0, (e.touches[0].clientY - rect.top) / rect.height));
+          const { normX, normY } = getNormalizedViewportCoords(e);
           samplePixelAt(normX, normY, false);
         }
       }, { passive: true });

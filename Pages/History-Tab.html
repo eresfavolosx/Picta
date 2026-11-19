@@ -81,62 +81,146 @@
                 }
             }
 
+            function isSafeImageDataUrl(url) {
+                return typeof url === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(url.trim());
+            }
+
+            function sanitizeHexColor(hex) {
+                if (typeof hex !== 'string') return '#808080';
+                const trimmed = hex.trim();
+                return /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(trimmed) ? trimmed : '#808080';
+            }
+
+            function createIcon(name) {
+                const icon = document.createElement('i');
+                icon.className = 'material-icons';
+                icon.setAttribute('aria-hidden', 'true');
+                icon.textContent = name;
+                return icon;
+            }
+
             function render() {
                 const list = getSnapshots();
-                if (!list || list.length === 0) {
-                    container.innerHTML = `
-                        <div class="empty-state">
-                            <i class="material-icons" aria-hidden="true">photo_library</i>
-                            <h2>No Snapshots Yet</h2>
-                            <p>Capture photos from the live camera with Daltonization filters to inspect colors and save them here.</p>
-                            <a href="../index.html" class="mdl-button mdl-js-button mdl-button--raised mdl-button--colored" style="margin-top: 16px;">
-                                Open Camera
-                            </a>
-                        </div>
-                    `;
+                container.replaceChildren();
+
+                if (!Array.isArray(list) || list.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'empty-state';
+
+                    empty.appendChild(createIcon('photo_library'));
+
+                    const heading = document.createElement('h2');
+                    heading.textContent = 'No Snapshots Yet';
+                    empty.appendChild(heading);
+
+                    const desc = document.createElement('p');
+                    desc.textContent = 'Capture photos from the live camera with Daltonization filters to inspect colors and save them here.';
+                    empty.appendChild(desc);
+
+                    const cta = document.createElement('a');
+                    cta.href = '../index.html';
+                    cta.className = 'mdl-button mdl-js-button mdl-button--raised mdl-button--colored';
+                    cta.style.marginTop = '16px';
+                    cta.textContent = 'Open Camera';
+                    empty.appendChild(cta);
+
+                    container.appendChild(empty);
                     return;
                 }
 
-                let html = '<div class="history-grid">';
-                list.forEach((item, index) => {
-                    const color = item.colorSample || { name: 'Sampled Color', hex: '#808080' };
-                    html += `
-                        <div class="snapshot-card" data-id="${item.id}">
-                            <div class="snapshot-img-wrap">
-                                <img src="${item.dataUrl}" alt="Snapshot ${index + 1}" class="snapshot-img" loading="lazy">
-                                <span class="snapshot-badge">${item.filterLabel || 'ORIGINAL'}</span>
-                            </div>
-                            <div class="snapshot-meta">
-                                <div class="snapshot-title-row">
-                                    <div class="snapshot-color-chip">
-                                        <div class="chip-circle" style="background-color: ${color.hex};"></div>
-                                        <span>${color.name}</span>
-                                    </div>
-                                    <span class="snapshot-time">${item.formattedDate || ''}</span>
-                                </div>
-                                <div class="snapshot-actions">
-                                    <a href="${item.dataUrl}" download="picta-${item.id}.jpg" class="snapshot-btn" title="Download" aria-label="Download snapshot ${index + 1}">
-                                        <i class="material-icons" aria-hidden="true">download</i>
-                                    </a>
-                                    <button class="snapshot-btn btn-delete" data-id="${item.id}" title="Delete" aria-label="Delete snapshot ${index + 1}">
-                                        <i class="material-icons" aria-hidden="true">delete</i>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                });
-                html += '</div>';
-                container.innerHTML = html;
+                const grid = document.createElement('div');
+                grid.className = 'history-grid';
 
-                // Bind delete buttons
-                container.querySelectorAll('.btn-delete').forEach(btn => {
-                    btn.addEventListener('click', function(e) {
+                list.forEach((item, index) => {
+                    if (!item || typeof item !== 'object') return;
+                    const color = (item.colorSample && typeof item.colorSample === 'object')
+                        ? item.colorSample
+                        : { name: 'Sampled Color', hex: '#808080' };
+                    const safeHex = sanitizeHexColor(color.hex);
+                    const safeDataUrl = isSafeImageDataUrl(item.dataUrl) ? item.dataUrl.trim() : '';
+                    const itemId = item.id !== undefined && item.id !== null ? String(item.id) : String(index);
+                    const safeFileId = itemId.replace(/[^a-zA-Z0-9_-]/g, '') || String(index);
+
+                    const card = document.createElement('div');
+                    card.className = 'snapshot-card';
+                    card.dataset.id = itemId;
+
+                    const imgWrap = document.createElement('div');
+                    imgWrap.className = 'snapshot-img-wrap';
+
+                    if (safeDataUrl) {
+                        const img = document.createElement('img');
+                        img.src = safeDataUrl;
+                        img.alt = `Snapshot ${index + 1}`;
+                        img.className = 'snapshot-img';
+                        img.loading = 'lazy';
+                        imgWrap.appendChild(img);
+                    }
+
+                    const badge = document.createElement('span');
+                    badge.className = 'snapshot-badge';
+                    badge.textContent = typeof item.filterLabel === 'string' && item.filterLabel ? item.filterLabel : 'ORIGINAL';
+                    imgWrap.appendChild(badge);
+                    card.appendChild(imgWrap);
+
+                    const meta = document.createElement('div');
+                    meta.className = 'snapshot-meta';
+
+                    const titleRow = document.createElement('div');
+                    titleRow.className = 'snapshot-title-row';
+
+                    const colorChip = document.createElement('div');
+                    colorChip.className = 'snapshot-color-chip';
+
+                    const chipCircle = document.createElement('div');
+                    chipCircle.className = 'chip-circle';
+                    chipCircle.style.backgroundColor = safeHex;
+                    colorChip.appendChild(chipCircle);
+
+                    const colorName = document.createElement('span');
+                    colorName.textContent = typeof color.name === 'string' && color.name ? color.name : 'Sampled Color';
+                    colorChip.appendChild(colorName);
+
+                    const timeSpan = document.createElement('span');
+                    timeSpan.className = 'snapshot-time';
+                    timeSpan.textContent = typeof item.formattedDate === 'string' ? item.formattedDate : '';
+
+                    titleRow.appendChild(colorChip);
+                    titleRow.appendChild(timeSpan);
+                    meta.appendChild(titleRow);
+
+                    const actions = document.createElement('div');
+                    actions.className = 'snapshot-actions';
+
+                    if (safeDataUrl) {
+                        const downloadLink = document.createElement('a');
+                        downloadLink.href = safeDataUrl;
+                        downloadLink.download = `picta-${safeFileId}.jpg`;
+                        downloadLink.className = 'snapshot-btn';
+                        downloadLink.title = 'Download';
+                        downloadLink.setAttribute('aria-label', `Download snapshot ${index + 1}`);
+                        downloadLink.appendChild(createIcon('download'));
+                        actions.appendChild(downloadLink);
+                    }
+
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.type = 'button';
+                    deleteBtn.className = 'snapshot-btn btn-delete';
+                    deleteBtn.title = 'Delete';
+                    deleteBtn.setAttribute('aria-label', `Delete snapshot ${index + 1}`);
+                    deleteBtn.appendChild(createIcon('delete'));
+                    deleteBtn.addEventListener('click', function(e) {
                         e.stopPropagation();
-                        const id = this.dataset.id;
-                        deleteSnapshot(id);
+                        deleteSnapshot(item.id);
                     });
+                    actions.appendChild(deleteBtn);
+
+                    meta.appendChild(actions);
+                    card.appendChild(meta);
+                    grid.appendChild(card);
                 });
+
+                container.appendChild(grid);
             }
 
             function deleteSnapshot(id) {
