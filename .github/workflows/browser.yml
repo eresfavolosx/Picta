@@ -1,0 +1,17 @@
+name: Browser smoke tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Exercise browser flows with local fixtures
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/smoke" playwright@1.65.1
+          "$RUNNER_TEMP/smoke/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="$RUNNER_TEMP/smoke/node_modules" node --test tests/browser.cjs

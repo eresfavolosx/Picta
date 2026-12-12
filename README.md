@@ -39,3 +39,9 @@ git clone https://github.com/eresfavolosx/Picta.git
 cd Picta
 npx serve .
 ```
+
+## Release checks
+
+The standalone camera implementation is in `Assets/JS/script.js`. The portfolio demo in `novuworks/subdomains/picta` has its own introduction and release path. Check denial, recovery, camera changes and track cleanup in both copies.
+
+The browser workflow runs `node --test tests/browser.cjs` with Playwright and Chromium. It intercepts external requests and uses local files.
