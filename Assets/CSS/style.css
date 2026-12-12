@@ -142,7 +142,7 @@ html, body {
   transform: scale(0.94);
 }
 
-.icon-btn i {
+.icon-btn .picta-icon {
   font-size: 20px;
 }
 
@@ -370,7 +370,7 @@ html, body {
   color: #fff;
 }
 
-.speak-btn i {
+.speak-btn .picta-icon {
   font-size: 18px;
 }
 
@@ -530,7 +530,7 @@ html, body {
   min-width: 64px;
 }
 
-.nav-tab-btn i {
+.nav-tab-btn .picta-icon {
   font-size: 24px;
 }
 
@@ -860,4 +860,59 @@ html, body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Keep the viewfinder usable when camera access or web fonts are unavailable. */
+.picta-icon { flex: none; vertical-align: middle; }
+.picta-icon.brand-icon { box-sizing: content-box; }
+[aria-pressed="true"] #tts-icon path:last-child,
+[aria-pressed="false"] #tts-icon path:first-child { display: none; }
+.picta-app-container :is(button, a):focus-visible {
+  outline: 3px solid #ffce59;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #111827;
+}
+.camera-status-overlay {
+  z-index: 45;
+  padding: 1rem;
+  overflow: auto;
+  justify-content: flex-start;
+  cursor: default;
+}
+.camera-status-overlay .status-icon { margin-block: auto 1rem; color: #68aaff; }
+.camera-status-overlay #status-title {
+  margin: 0 0 .5rem;
+  font: 700 clamp(1.25rem, 1rem + 1.4vw, 1.6rem)/1.2 system-ui, sans-serif;
+  text-wrap: balance;
+}
+.camera-status-overlay #status-desc { font-size: .96rem; line-height: 1.5; text-wrap: pretty; }
+.status-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(100%, 22rem);
+  gap: .625rem;
+  margin-bottom: auto;
+}
+.status-actions button {
+  padding: .625rem;
+  min-height: 46px;
+  background: #202e45;
+  color: #fff;
+  border: 1px solid #60718e;
+  border-radius: .875rem;
+  font: 600 .94rem/1.25 system-ui, sans-serif;
+  cursor: pointer;
+}
+.status-actions #btn-retry-camera { grid-column: 1 / -1; background: #225cda; border-color: #5488fa; }
+.status-actions button:hover { filter: brightness(1.15); }
+@media (max-width: 430px) {
+  .picta-header { padding-inline: 10px; }
+  .brand-tag { display: none; }
+  .header-right { gap: 4px; }
+  .brand-badge { gap: 6px; }
+  .icon-btn { width: 42px; height: 42px; }
+}
+@media (max-height: 500px) {
+  .camera-status-overlay .status-icon { display: none; }
+  .camera-status-overlay #status-desc { margin-bottom: .625rem; }
 }

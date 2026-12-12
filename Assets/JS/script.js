@@ -105,7 +105,6 @@
   const btnShutter = document.getElementById('btn-shutter');
   const btnCameraFlip = document.getElementById('btn-camera-flip');
   const btnTtsToggle = document.getElementById('btn-tts-toggle');
-  const ttsIcon = document.getElementById('tts-icon');
   const btnSpeakColor = document.getElementById('btn-speak-color');
   const btnSampleImage = document.getElementById('btn-sample-image');
   const fileUploadInput = document.getElementById('file-upload-input');
@@ -389,7 +388,6 @@
       if (cameraStatusOverlay) {
         cameraStatusOverlay.style.display = 'flex';
       }
-      showToast('Camera unavailable — loaded Ishihara color test plate', 3500);
     }
   }
 
@@ -681,10 +679,7 @@
 
     // TTS speech toggle
     if (btnTtsToggle) {
-      if (ttsIcon) {
-        ttsIcon.textContent = state.isSpeechEnabled ? 'volume_up' : 'volume_off';
-      }
-      btnTtsToggle.setAttribute('aria-pressed', state.isSpeechEnabled ? 'true' : 'false');
+      btnTtsToggle?.setAttribute('aria-pressed', String(state.isSpeechEnabled));
       btnTtsToggle.addEventListener('click', () => {
         state.isSpeechEnabled = !state.isSpeechEnabled;
         try {
@@ -692,10 +687,7 @@
         } catch (e) {
           // ignore storage errors
         }
-        if (ttsIcon) {
-          ttsIcon.textContent = state.isSpeechEnabled ? 'volume_up' : 'volume_off';
-        }
-        btnTtsToggle.setAttribute('aria-pressed', state.isSpeechEnabled ? 'true' : 'false');
+        btnTtsToggle?.setAttribute('aria-pressed', String(state.isSpeechEnabled));
         showToast(state.isSpeechEnabled ? 'Voice announcement enabled' : 'Voice muted');
       });
     }
@@ -728,6 +720,7 @@
     }
 
     // Sample test plate button
+    document.getElementById('btn-use-sample-plate')?.addEventListener('click', () => btnSampleImage?.click());
     if (btnSampleImage) {
       btnSampleImage.addEventListener('click', () => {
         stopCamera();
@@ -745,6 +738,12 @@
     }
 
     // File input change
+    document.querySelectorAll('[data-pick-photo]').forEach(button => {
+      button.addEventListener('click', event => {
+        event.stopPropagation();
+        fileUploadInput?.click();
+      });
+    });
     if (fileUploadInput) {
       fileUploadInput.addEventListener('change', (e) => {
         if (e.target.files && e.target.files[0]) {
@@ -768,6 +767,7 @@
       viewport.addEventListener('click', handleViewportTap);
       // Support keyboard navigation for reticle & color sampling
       viewport.addEventListener('keydown', (e) => {
+        if (e.target !== viewport) return;
         const step = e.shiftKey ? 0.1 : 0.04;
         let { x, y } = state.reticlePos;
         if (e.key === 'ArrowLeft') {

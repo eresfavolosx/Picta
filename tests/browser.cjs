@@ -51,3 +51,25 @@ test('camera denial, recovery, switching and late grants', async t => {
   const calls = await page.evaluate(() => window.calls);
   assert.notEqual(calls[1], calls[2]);
 });
+
+test('narrow camera fallback works without external styles or icon fonts', async t => {
+  const page = await localPage(t, '.');
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.addInitScript(() => Object.defineProperty(navigator, 'mediaDevices', {
+    value: { getUserMedia: async () => { throw new DOMException('Denied', 'NotAllowedError'); } }
+  }));
+  await page.goto('https://demo.test/index.html');
+  await page.waitForSelector('#camera-status-overlay', { state: 'visible' });
+  assert.equal(await page.locator('.header-right svg').count(), 4);
+  assert.ok(await page.locator('.picta-header').evaluate(el => el.scrollWidth <= el.clientWidth));
+  const voice = page.locator('#btn-tts-toggle');
+  await voice.click();
+  assert.equal(await voice.getAttribute('aria-pressed'), 'false');
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.locator('.status-actions [data-pick-photo]').press('Enter')
+  ]);
+  assert.equal(chooser.isMultiple(), false);
+  await page.locator('#btn-use-sample-plate').click();
+  await page.waitForSelector('#camera-status-overlay', { state: 'hidden' });
+});
