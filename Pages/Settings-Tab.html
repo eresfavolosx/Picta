@@ -31,6 +31,7 @@
             <!-- App Configuration -->
             <section class="settings-section">
                 <h2 class="section-title">Camera & Speech Preferences</h2>
+                <p id="preference-status" role="status" hidden>Settings cannot be saved. Allow site storage to keep your preferences.</p>
                 
                 <div class="setting-row">
                     <div class="setting-info">
@@ -163,25 +164,37 @@
                 }
             }
 
+            const switches = [
+                [switchTts, 'picta_tts'],
+                [switchHaptic, 'picta_haptic'],
+                [switchHd, 'picta_hd']
+            ];
+            function storageUnavailable() {
+                document.getElementById('preference-status').hidden = false;
+                for (const [input] of switches) input.disabled = true;
+            }
             function syncAllSwitches() {
-                syncSwitch(switchTts, localStorage.getItem('picta_tts') !== 'false');
-                syncSwitch(switchHaptic, localStorage.getItem('picta_haptic') !== 'false');
-                syncSwitch(switchHd, localStorage.getItem('picta_hd') !== 'false');
+                try {
+                    for (const [input, key] of switches) syncSwitch(input, localStorage.getItem(key) !== 'false');
+                } catch {
+                    storageUnavailable();
+                }
             }
 
             // Load stored prefs immediately and re-sync after MDL upgrades on window load
             syncAllSwitches();
             window.addEventListener('load', syncAllSwitches);
 
-            switchTts.addEventListener('change', () => {
-                localStorage.setItem('picta_tts', switchTts.checked);
-            });
-            switchHaptic.addEventListener('change', () => {
-                localStorage.setItem('picta_haptic', switchHaptic.checked);
-            });
-            switchHd.addEventListener('change', () => {
-                localStorage.setItem('picta_hd', switchHd.checked);
-            });
+            for (const [input, key] of switches) {
+                input.addEventListener('change', () => {
+                    try {
+                        localStorage.setItem(key, String(input.checked));
+                    } catch {
+                        syncSwitch(input, !input.checked);
+                        storageUnavailable();
+                    }
+                });
+            }
         })();
     </script>
 </body>

@@ -33,6 +33,7 @@
 
         <!-- Main Content Area -->
         <main class="page-content-area">
+            <p id="history-status" role="status"></p>
             <div id="history-container">
                 <!-- Dynamically rendered snapshots -->
             </div>
@@ -62,22 +63,16 @@
     <script>
         (function() {
             const container = document.getElementById('history-container');
+            const status = document.getElementById('history-status');
             const btnClearAll = document.getElementById('btn-clear-all');
 
             function getSnapshots() {
                 try {
                     const data = localStorage.getItem('picta_snapshots');
-                    return data ? JSON.parse(data) : [];
-                } catch (e) {
-                    return [];
-                }
-            }
-
-            function saveSnapshots(list) {
-                try {
-                    localStorage.setItem('picta_snapshots', JSON.stringify(list));
-                } catch (e) {
-                    console.warn(e);
+                    const list = data === null ? [] : JSON.parse(data);
+                    return Array.isArray(list) ? list : null;
+                } catch {
+                    return null;
                 }
             }
 
@@ -102,8 +97,13 @@
             function render() {
                 const list = getSnapshots();
                 container.replaceChildren();
+                btnClearAll.disabled = !list?.length;
+                if (!list) {
+                    status.textContent = 'Snapshot history could not be read. Check browser storage permissions.';
+                    return;
+                }
 
-                if (!Array.isArray(list) || list.length === 0) {
+                if (list.length === 0) {
                     const empty = document.createElement('div');
                     empty.className = 'empty-state';
 
@@ -211,7 +211,7 @@
                     deleteBtn.appendChild(createIcon('delete'));
                     deleteBtn.addEventListener('click', function(e) {
                         e.stopPropagation();
-                        deleteSnapshot(item.id);
+                        deleteSnapshot(item, index);
                     });
                     actions.appendChild(deleteBtn);
 
@@ -223,18 +223,38 @@
                 container.appendChild(grid);
             }
 
-            function deleteSnapshot(id) {
-                let list = getSnapshots();
-                list = list.filter(item => item.id !== id);
-                saveSnapshots(list);
+            function deleteSnapshot(item, index) {
+                const list = getSnapshots();
+                if (!list || JSON.stringify(list[index]) !== JSON.stringify(item)) {
+                    status.textContent = 'History changed. Review the refreshed list before deleting.';
+                    render();
+                    return;
+                }
+                list.splice(index, 1);
+                try {
+                    localStorage.setItem('picta_snapshots', JSON.stringify(list));
+                } catch {
+                    status.textContent = 'Snapshot could not be deleted. Check browser storage permissions.';
+                    return;
+                }
+                status.textContent = 'Snapshot deleted.';
                 render();
+                const buttons = container.querySelectorAll('.btn-delete');
+                (buttons[index] || buttons[index - 1] || container.querySelector('a'))?.focus();
             }
 
             if (btnClearAll) {
                 btnClearAll.addEventListener('click', function() {
                     if (confirm('Clear all saved snapshots from history?')) {
-                        localStorage.removeItem('picta_snapshots');
+                        try {
+                            localStorage.removeItem('picta_snapshots');
+                        } catch {
+                            status.textContent = 'History could not be cleared. Check browser storage permissions.';
+                            return;
+                        }
+                        status.textContent = 'History cleared.';
                         render();
+                        container.querySelector('a')?.focus();
                     }
                 });
             }

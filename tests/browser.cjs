@@ -73,3 +73,78 @@ test('narrow camera fallback works without external styles or icon fonts', async
   await page.locator('#btn-use-sample-plate').click();
   await page.waitForSelector('#camera-status-overlay', { state: 'hidden' });
 });
+
+test('blocked storage keeps the camera fallback usable and reports failed saves', async t => {
+  const page = await localPage(t, '.');
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() { throw new DOMException('Disabled', 'SecurityError'); }
+    });
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: { getUserMedia: async () => { throw new DOMException('Denied', 'NotAllowedError'); } }
+    });
+  });
+  await page.goto('https://demo.test/index.html');
+  await page.locator('#btn-use-sample-plate').click();
+  await page.locator('#btn-shutter').press('Enter');
+  assert.match(await page.locator('#toast-container').innerText(), /Photo not saved/);
+  await page.goto('https://demo.test/Pages/Settings-Tab.html');
+  assert.ok(await page.locator('#preference-status').isVisible());
+  assert.ok(await page.locator('#switch-tts').isDisabled());
+  await page.goto('https://demo.test/Pages/History-Tab.html');
+  assert.match(await page.locator('#history-status').innerText(), /could not be read/);
+  assert.ok(await page.locator('#btn-clear-all').isDisabled());
+  assert.deepEqual(errors, []);
+});
+
+test('cannot capture a hidden sample, a missing frame or overwrite unreadable history', async t => {
+  const page = await localPage(t, '.');
+  await page.addInitScript(() => {
+    localStorage.setItem('picta_snapshots', 'invalid');
+    let denied = true;
+    Object.defineProperty(navigator, 'mediaDevices', { value: {
+      async getUserMedia() {
+        if (denied) {
+          denied = false;
+          throw new DOMException('Denied', 'NotAllowedError');
+        }
+        return new MediaStream();
+      }
+    }});
+  });
+  await page.goto('https://demo.test/index.html');
+  const capture = page.locator('#btn-shutter');
+  const notices = page.locator('#toast-container');
+  await page.waitForSelector('#camera-status-overlay', { state: 'visible' });
+  await capture.press('Enter');
+  assert.match(await notices.innerText(), /Choose a photo/);
+  await page.locator('#btn-retry-camera').click();
+  await page.waitForSelector('#camera-status-overlay', { state: 'hidden' });
+  await capture.press('Enter');
+  assert.match(await notices.innerText(), /Waiting for a camera image/);
+  await page.locator('#btn-sample-image').click();
+  await capture.press('Enter');
+  assert.match(await notices.innerText(), /Photo not saved/);
+  assert.equal(await page.evaluate(() => localStorage.getItem('picta_snapshots')), 'invalid');
+});
+
+test('deleting one legacy snapshot with duplicate IDs keeps its sibling and keyboard focus', async t => {
+  const page = await localPage(t, '.');
+  await page.addInitScript(() => {
+    localStorage.setItem('picta_snapshots', JSON.stringify([
+      {id: 'fixture', filterLabel: 'first'}, {id: 'fixture', filterLabel: 'second'}
+    ]));
+  });
+  await page.goto('https://demo.test/Pages/History-Tab.html');
+  await page.locator('.btn-delete').first().press('Enter');
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('picta_snapshots'))), [
+    {id: 'fixture', filterLabel: 'second'}
+  ]);
+  assert.equal(await page.locator('.btn-delete:focus').count(), 1);
+  await page.evaluate(() => localStorage.setItem('picta_snapshots', JSON.stringify([{id: 'new'}])));
+  await page.locator('.btn-delete').press('Enter');
+  assert.match(await page.locator('#history-status').innerText(), /History changed/);
+  assert.equal(await page.locator('.snapshot-card').getAttribute('data-id'), 'new');
+});

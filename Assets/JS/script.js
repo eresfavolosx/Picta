@@ -76,13 +76,22 @@
   ];
 
   // --- Application State ---
+  function preferenceEnabled(key) {
+    try {
+      return localStorage.getItem(key) !== 'false';
+    } catch {
+      // The viewfinder and sample images still work without site storage.
+      return true;
+    }
+  }
+
   const state = {
     cameraStream: null,
     facingMode: 'environment', // 'environment' (back) or 'user' (selfie)
     currentFilter: 'normal',
-    isSpeechEnabled: localStorage.getItem('picta_tts') !== 'false',
-    isHapticEnabled: localStorage.getItem('picta_haptic') !== 'false',
-    isHdEnabled: localStorage.getItem('picta_hd') !== 'false',
+    isSpeechEnabled: preferenceEnabled('picta_tts'),
+    isHapticEnabled: preferenceEnabled('picta_haptic'),
+    isHdEnabled: preferenceEnabled('picta_hd'),
     activeSource: 'camera', // 'camera' or 'canvas'
     lastSampledColor: null,
     reticlePos: { x: 0.5, y: 0.5 }, // normalized 0..1
@@ -526,6 +535,14 @@
 
   // --- Shutter Snapshot Processing ---
   function captureSnapshot() {
+    if (cameraStatusOverlay?.style.display === 'flex') {
+      showToast('Choose a photo or a sample image, or retry the camera first.');
+      return;
+    }
+    if (state.activeSource === 'camera' && (!video.videoWidth || !video.videoHeight || video.readyState < 2)) {
+      showToast('Waiting for a camera image. Try again in a moment.');
+      return;
+    }
     playShutterSound();
     if (state.isHapticEnabled && navigator.vibrate) navigator.vibrate([40, 20, 60]);
 
@@ -585,15 +602,20 @@
   function getSavedSnapshots() {
     try {
       const data = localStorage.getItem('picta_snapshots');
-      return data ? JSON.parse(data) : [];
-    } catch (e) {
-      return [];
+      const list = data === null ? [] : JSON.parse(data);
+      return Array.isArray(list) ? list : null;
+    } catch {
+      return null;
     }
   }
 
   function saveSnapshot(item) {
     try {
       const list = getSavedSnapshots();
+      if (!list) {
+        showToast('Photo not saved. History is unavailable in this browser.');
+        return false;
+      }
       list.unshift(item); // prepend
       // Keep up to 25 snapshots to avoid exceeding storage
       if (list.length > 25) list.pop();
@@ -602,14 +624,16 @@
       return true;
     } catch (e) {
       console.warn('Could not save snapshot to localStorage:', e);
-      showToast('Storage full — check History tab to clear space');
+      showToast(e.name === 'QuotaExceededError'
+        ? 'Photo not saved. Free up space in History.'
+        : 'Photo not saved. Check browser storage permissions.');
       return false;
     }
   }
 
   function updateHistoryBadge() {
     if (!historyCounter) return;
-    const count = getSavedSnapshots().length;
+    const count = getSavedSnapshots()?.length || 0;
     if (count > 0) {
       historyCounter.textContent = count;
       historyCounter.style.display = 'inline-flex';
@@ -632,6 +656,7 @@
   }
 
   function handleViewportTap(e) {
+    if (cameraStatusOverlay?.contains(e.target)) return;
     const { normX, normY } = getNormalizedViewportCoords(e);
     samplePixelAt(normX, normY, true); // announce with voice on direct tap!
   }
