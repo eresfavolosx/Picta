@@ -130,6 +130,68 @@ test('cannot capture a hidden sample, a missing frame or overwrite unreadable hi
   assert.equal(await page.evaluate(() => localStorage.getItem('picta_snapshots')), 'invalid');
 });
 
+test('a late image decode cannot replace a newer photo or a sample plate', async t => {
+  const page = await localPage(t, '.');
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: { getUserMedia: async () => { throw new DOMException('Denied', 'NotAllowedError'); } }
+    });
+    // Finish the first decode only after the next choice has already rendered.
+    const NativeImage = window.Image;
+    window.Image = function () {
+      const image = new NativeImage();
+      if (!window.finishPhoto) {
+        image.addEventListener('load', event => {
+          event.stopImmediatePropagation();
+          window.finishPhoto = () => image.onload(event);
+        }, { once: true });
+      }
+      return image;
+    };
+  });
+  await page.goto('https://demo.test/index.html');
+  await page.waitForSelector('#camera-status-overlay', { state: 'visible' });
+  const input = page.locator('#file-upload-input');
+  const photo = color => ({
+    name: color + '.svg', mimeType: 'image/svg+xml',
+    buffer: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><rect width="12" height="12" fill="${color}"/></svg>`)
+  });
+  await input.setInputFiles(photo('red'));
+  await page.waitForFunction(() => !!window.finishPhoto);
+  await input.setInputFiles(photo('blue'));
+  await page.waitForFunction(() => document.querySelector('#card-hex').textContent === '#0000FF');
+  await page.evaluate(() => { window.finishPhoto(); delete window.finishPhoto; });
+  assert.equal(await page.locator('#card-hex').innerText(), '#0000FF');
+  await input.setInputFiles(photo('red'));
+  await page.waitForFunction(() => !!window.finishPhoto);
+  await page.locator('#btn-sample-image').click();
+  const plate = await page.locator('#fallback-canvas').evaluate(el => el.width);
+  await page.evaluate(() => window.finishPhoto());
+  assert.equal(await page.locator('#fallback-canvas').evaluate(el => el.width), plate);
+});
+
+test('unreadable photos allow retry and clipboard fallback never announces a copy', async t => {
+  const page = await localPage(t, '.');
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined });
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: { getUserMedia: async () => { throw new DOMException('Denied', 'NotAllowedError'); } }
+    });
+  });
+  await page.goto('https://demo.test/index.html');
+  await page.locator('#btn-use-sample-plate').click();
+  const input = page.locator('#file-upload-input');
+  const broken = { name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('invalid') };
+  await input.setInputFiles(broken);
+  const notices = page.locator('#toast-container');
+  await notices.getByText(/Could not open/).waitFor();
+  assert.equal(await input.inputValue(), '');
+  assert.ok(await page.locator('#fallback-canvas').isVisible());
+  await page.locator('#card-hex').click();
+  assert.doesNotMatch(await notices.innerText(), /Copied/);
+  assert.match(await notices.innerText(), /HEX: #[0-9A-F]{6}/);
+});
+
 test('deleting one legacy snapshot with duplicate IDs keeps its sibling and keyboard focus', async t => {
   const page = await localPage(t, '.');
   await page.addInitScript(() => {

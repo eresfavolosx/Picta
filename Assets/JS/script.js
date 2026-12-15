@@ -357,6 +357,7 @@
 
   // --- Camera Management ---
   let cameraGeneration = 0;
+  let pendingPhoto = null;
   async function startCamera() {
     stopCamera();
     const generation = cameraGeneration;
@@ -402,6 +403,7 @@
 
   function stopCamera() {
     cameraGeneration++;
+    pendingPhoto = null; // Camera, sample plate, page exit or a completed photo.
     video.onloadedmetadata = null;
     video.srcObject = null;
     if (state.cameraStream) {
@@ -504,8 +506,8 @@
 
     ctx.restore();
 
-    // Sample number center point
-    setTimeout(() => samplePixelAt(0.35, 0.45, false), 150);
+    // Sample now so a delayed callback cannot move a newly chosen reticle.
+    samplePixelAt(0.35, 0.45, false);
   }
 
   // --- Filter Application ---
@@ -663,11 +665,23 @@
 
   // --- File Upload Processing ---
   function handleFileUpload(file) {
-    if (!file || !file.type.startsWith('image/')) return;
+    // Keep the current source until the latest selection is ready to display.
     const reader = new FileReader();
+    pendingPhoto = reader;
+    function failed() {
+      if (pendingPhoto !== reader) return;
+      pendingPhoto = null;
+      showToast('Could not open this photo. Try another image.');
+    }
+    if (file.type && !file.type.startsWith('image/')) return failed();
+    reader.onerror = reader.onabort = failed;
     reader.onload = function (event) {
+      if (pendingPhoto !== reader) return;
       const img = new Image();
+      img.onerror = failed;
       img.onload = function () {
+        if (pendingPhoto !== reader) return;
+        if (!img.naturalWidth || !img.naturalHeight) return failed();
         stopCamera();
         state.activeSource = 'canvas';
         video.style.display = 'none';
@@ -724,9 +738,8 @@
         const hexValue = state.lastSampledColor ? state.lastSampledColor.hex : cardHex.textContent;
         if (!hexValue) return;
         try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(hexValue);
-          }
+          if (!navigator.clipboard?.writeText) return showToast(`HEX: ${hexValue}`);
+          await navigator.clipboard.writeText(hexValue);
           showToast(`Copied ${hexValue} to clipboard`);
         } catch (err) {
           showToast(`HEX: ${hexValue}`);
@@ -772,7 +785,9 @@
     if (fileUploadInput) {
       fileUploadInput.addEventListener('change', (e) => {
         if (e.target.files && e.target.files[0]) {
-          handleFileUpload(e.target.files[0]);
+          const file = e.target.files[0];
+          e.target.value = ''; // Allow selecting the same file again after an error.
+          handleFileUpload(file);
         }
       });
     }
